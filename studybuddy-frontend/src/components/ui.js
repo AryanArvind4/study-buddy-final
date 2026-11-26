@@ -76,9 +76,15 @@ export function LogoMark({ size = 28 }) {
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill={`url(#${gid})`} />
-      <circle cx="12.5" cy="13" r="4.2" fill="#fff" fillOpacity="0.95" />
-      <circle cx="19.5" cy="13" r="4.2" fill="#fff" fillOpacity="0.6" />
-      <path d="M8 23.5c1.2-2.6 3.4-4 6-4h4c2.6 0 4.8 1.4 6 4" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      {/* Two study partners. Same shape as public/favicon.svg and the app icons. */}
+      <g fill="#fff" fillOpacity="0.6">
+        <circle cx="20.5" cy="11.5" r="3.4" />
+        <path d="M15 23a5.5 5 0 0 1 11 0z" />
+      </g>
+      <g fill="#fff" fillOpacity="0.95">
+        <circle cx="12.5" cy="12" r="4" />
+        <path d="M6 24.5a6.5 6 0 0 1 13 0z" />
+      </g>
     </svg>
   );
 }

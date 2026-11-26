@@ -1,0 +1,13 @@
+{
+  "short_name": "StudyBuddy",
+  "name": "StudyBuddy · NTHU study partners",
+  "icons": [
+    { "src": "favicon.ico", "sizes": "16x16 32x32 48x48", "type": "image/x-icon" },
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ],
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "theme_color": "#4f46e5",
+  "background_color": "#fafafa"
+}

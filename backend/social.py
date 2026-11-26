@@ -4,7 +4,6 @@ Every route checks that the signed-in student is allowed to see or change the
 object it touches. Times are stored as naive UTC datetimes and sent to the
 browser as ISO strings ending in "Z".
 """
-import html
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -13,6 +12,8 @@ from types import SimpleNamespace
 from bson import ObjectId
 from flask import Blueprint, jsonify, request, session
 from pymongo.errors import DuplicateKeyError
+
+from emails import notification_email
 
 REQUEST_TTL = timedelta(days=14)
 REQUESTS_PER_DAY = 20
@@ -137,14 +138,8 @@ def init_social(app, db, *, login_required, json_body, get_str, parse_object_id,
         if not user or not user.get("email"):
             return
         link = f"{site_url}{cta_path}"
-        html_body = f"""
-        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#18181b">
-          <p style="font-weight:600;font-size:18px;margin:0 0 12px">{html.escape(headline)}</p>
-          <p style="color:#52525b;line-height:1.6;margin:0 0 20px">{html.escape(body_text)}</p>
-          <a href="{html.escape(link)}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Open StudyBuddy</a>
-          <p style="color:#a1a1aa;font-size:12px;margin-top:28px">You're getting this because you have a StudyBuddy account.</p>
-        </div>"""
-        send_email(user["email"], subject, html_body, f"{headline}\n\n{body_text}\n\n{link}")
+        html_body, text_body = notification_email(headline, body_text, link, site_url)
+        send_email(user["email"], subject, html_body, text_body)
 
     # ---------------------------------------------------------------- threads
 

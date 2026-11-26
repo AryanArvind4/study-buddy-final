@@ -167,6 +167,14 @@ check("staff can register (Other Centers)", r.status_code == 201)
 r = client().post("/send_otp", json={"email": "prof@fakenthu.edu.tw"}, headers=ORIGIN)
 check("look-alike domain can't request a code", r.status_code == 400)
 
+# --- Email templates ---
+from emails import code_email, notification_email
+subject, page, text = code_email("123456", "https://studybuddynthu.org")
+check("code email: code in subject, html and text", "123456" in subject and "123456" in page and "123456" in text)
+check("code email: logo comes from the site", "https://studybuddynthu.org/email-logo.png" in page)
+page, text = notification_email('<b>Eve</b> "hi"', "<script>x</script>", "https://studybuddynthu.org/inbox", "https://studybuddynthu.org")
+check("notification email escapes user text", "<script>" not in page and "&lt;script&gt;" in page and "<b>Eve</b>" not in page)
+
 failed = [n for n, ok in results if not ok]
 print(f"\n{len(results) - len(failed)}/{len(results)} passed")
 sys.exit(1 if failed else 0)

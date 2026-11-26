@@ -19,6 +19,7 @@ import secrets
 import threading
 import requests
 
+from emails import code_email
 from social import init_social
 
 load_dotenv()
@@ -136,7 +137,8 @@ app.config['MAIL_USE_TLS'] = True
 app.config['MAIL_USE_SSL'] = False
 app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME', 'your-email@gmail.com')
 app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD', 'your-app-password')
-app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_USERNAME', 'your-email@gmail.com')
+# Inboxes show "StudyBuddy" as the sender name.
+app.config['MAIL_DEFAULT_SENDER'] = ('StudyBuddy', os.getenv('MAIL_USERNAME', 'your-email@gmail.com'))
 
 # Initialize Flask-Mail
 print("📧 Initializing Flask-Mail...")
@@ -441,42 +443,8 @@ def send_otp_email_async(app_instance, email, otp):
                 # Set socket timeout to prevent hanging
                 socket.setdefaulttimeout(30)
                 
-                msg = Message(
-                    subject='StudyBuddy - Email Verification Code',
-                    recipients=[email],
-                    html=f"""
-                    <html>
-                        <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                            <div style="background-color: #6366f1; color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-                                <h1 style="margin: 0; font-size: 28px;">StudyBuddy</h1>
-                                <p style="margin: 10px 0 0 0; font-size: 16px;">Email Verification</p>
-                            </div>
-                            
-                            <div style="background-color: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px; border: 1px solid #e9ecef;">
-                                <h2 style="color: #333; margin-top: 0;">Verify Your NTHU Email</h2>
-                                
-                                <p style="color: #666; font-size: 16px; line-height: 1.5;">
-                                    Thank you for joining StudyBuddy! To complete your registration, please use the verification code below:
-                                </p>
-                                
-                                <div style="background-color: white; border: 2px solid #6366f1; border-radius: 8px; padding: 20px; text-align: center; margin: 25px 0;">
-                                    <span style="font-size: 32px; font-weight: bold; color: #6366f1; letter-spacing: 5px;">{otp}</span>
-                                </div>
-                                
-                                <p style="color: #666; font-size: 14px; line-height: 1.5;">
-                                    This code will expire in <strong>10 minutes</strong>. If you didn't request this verification, please ignore this email.
-                                </p>
-                                
-                                <hr style="border: none; border-top: 1px solid #e9ecef; margin: 25px 0;">
-                                
-                                <p style="color: #999; font-size: 12px; text-align: center;">
-                                    This is an automated message from StudyBuddy. Please do not reply to this email.
-                                </p>
-                            </div>
-                        </body>
-                    </html>
-                    """
-                )
+                subject, html_body, text_body = code_email(otp, SITE_URL)
+                msg = Message(subject=subject, recipients=[email], html=html_body, body=text_body)
                 
                 print(f"📧 Sending email via Flask-Mail...", flush=True)
                 mail.send(msg)
