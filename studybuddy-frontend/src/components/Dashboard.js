@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useCourseNames, useCurrentUser } from '../hooks';
 import { fmtDay, fmtTime, fmtUntil, semesterLabel } from '../utils';
 import { AppShell, Alert, Avatar, Icon, Loading, OverlapRing, overlapLabel, profileStrength } from './ui';
+import { DayAgenda, buildItems, todayIndex } from './Timetable';
 
 // Same labels as the backend's STUDY_TIMES, in day order.
 const TIME_SLOTS = [
@@ -32,6 +33,7 @@ function Dashboard() {
   const [total, setTotal] = useState(null);
   const [matchState, setMatchState] = useState({ loading: true, matches: [], error: '' });
   const [activity, setActivity] = useState(null);
+  const [timetable, setTimetable] = useState(null);
 
   const sharedCodes = useMemo(() => matchState.matches.flatMap(m => m.shared_courses), [matchState.matches]);
   const [courseNames] = useCourseNames([...(user?.course_ids || []), ...sharedCodes]);
@@ -41,6 +43,7 @@ function Dashboard() {
     if (!user) return;
     api('/stats').then(d => setTotal(d.total_students)).catch(() => setTotal(null));
     api('/activity').then(setActivity).catch(() => {});
+    api('/timetable').then(setTimetable).catch(() => setTimetable(false));
     api('/get_matches')
       .then(d => setMatchState({ loading: false, matches: d.matches || [], error: '' }))
       .catch(err => setMatchState({ loading: false, matches: [], error: err.message }));
@@ -215,6 +218,19 @@ function Dashboard() {
           </div>
 
           <div className="dash-col">
+            <section className="card" aria-labelledby="today-h">
+              <div className="card-head">
+                <h2 id="today-h">Today · {new Date().toLocaleDateString(undefined, { weekday: 'long' })}</h2>
+                <Link to="/timetable" className="btn btn-ghost btn-sm">Timetable <Icon name="arrowRight" size={14} /></Link>
+              </div>
+              <div className="card-body">
+                {timetable === null ? <div className="skeleton" style={{ height: 80 }} />
+                  : timetable === false ? <span className="none">Couldn't load your timetable.</span>
+                  : !timetable.courses.length && !timetable.events.length ? (
+                    <span className="none">Add your courses to see today's classes here.</span>
+                  ) : <DayAgenda items={buildItems(timetable)} day={todayIndex()} compact />}
+              </div>
+            </section>
             <section className="card" aria-labelledby="w-h">
               <div className="card-head">
                 <h2 id="w-h">When you study</h2>

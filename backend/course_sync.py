@@ -66,7 +66,7 @@ def normalize(row):
     schedule = []
     for line in _lines(row.get("教室與上課時間")):
         room, _, slots = line.partition("\t")
-        slot_list = re.findall(r"[MTWRFSU][1-9abcn]", slots.strip())
+        slot_list = re.findall(r"[MTWRFSU][1-9abcdn]", slots.strip())
         schedule.append({"room": room.strip(), "slots": slot_list})
     teachers = []
     for line in _lines(row.get("授課教師")):

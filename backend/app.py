@@ -23,6 +23,7 @@ import requests
 from course_sync import current_semester as stored_semester, semester_of, sync as sync_courses
 from emails import code_email
 from social import init_social
+from timetable import init_timetable
 
 load_dotenv()
 
@@ -84,7 +85,7 @@ def _apply_cors(response, origin):
     response.headers['Access-Control-Allow-Origin'] = origin
     response.headers['Access-Control-Allow-Credentials'] = 'true'
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
     response.headers['Access-Control-Max-Age'] = '3600'
 
 
@@ -107,7 +108,7 @@ def check_origin():
         return response
     # CSRF protection: browsers always send Origin on cross-site state-changing requests,
     # so reject those that come from a site we don't trust.
-    if request.method in ('POST', 'PUT', 'DELETE') and origin and origin not in ALLOWED_ORIGINS:
+    if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and origin and origin not in ALLOWED_ORIGINS:
         return jsonify({"error": "Origin not allowed"}), 403
 
 # Session configuration
@@ -1005,6 +1006,17 @@ social = init_social(
     parse_object_id=parse_object_id,
     send_email=send_email,
     site_url=SITE_URL,
+)
+
+
+init_timetable(
+    app, db,
+    login_required=login_required,
+    json_body=json_body,
+    get_str=get_str,
+    parse_object_id=parse_object_id,
+    get_current_semester=get_current_semester,
+    current_courses=current_courses,
 )
 
 

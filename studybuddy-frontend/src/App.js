@@ -10,6 +10,7 @@ import { ToastProvider } from './components/ui';
 import Inbox from './components/Inbox';
 import { Sessions, SessionDetail } from './components/Sessions';
 import { Groups } from './components/Groups';
+import { Timetable } from './components/Timetable';
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/sessions/:id" element={<SessionDetail />} />
         <Route path="/groups" element={<Groups />} />
+        <Route path="/timetable" element={<Timetable />} />
         <Route path="/join/:code" element={<Groups />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
