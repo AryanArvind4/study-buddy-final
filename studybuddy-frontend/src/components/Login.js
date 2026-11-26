@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, isValidNthuEmail } from '../api';
+import { api, isValidNthuEmail, NTHU_EMAIL_HINT } from '../api';
 import OTPVerification from './OTPVerification';
 import { AuthLayout, FieldError, Icon, Alert, Spinner } from './ui';
 
@@ -18,7 +18,7 @@ function Login() {
     setError('');
     setFieldError('');
     if (!isValidNthuEmail(email)) {
-      setFieldError('Use your NTHU email address (ending in .nthu.edu.tw).');
+      setFieldError(NTHU_EMAIL_HINT);
       return;
     }
     setLoading(true);
@@ -63,16 +63,16 @@ function Login() {
   return (
     <AuthLayout topRight={<Link to="/register" className="btn btn-ghost btn-sm">Sign up</Link>}>
       <h1>Welcome back</h1>
-      <p className="lead">Log in with your NTHU email. We'll send you a one-time code.</p>
+      <p className="lead">Log in with your NTHU email (students and staff). We'll send you a one-time code.</p>
       <form onSubmit={sendCode} noValidate>
         <div className="stack">
           <Alert>{error}</Alert>
           <div>
-            <label className="label" htmlFor="email">School email</label>
+            <label className="label" htmlFor="email">NTHU email</label>
             <div className="input-icon">
               <Icon name="mail" size={16} />
               <input id="email" className="input" type="email" autoComplete="email" autoFocus
-                placeholder="you@gapp.nthu.edu.tw" value={email}
+                placeholder="you@gapp.nthu.edu.tw or you@nthu.edu.tw" value={email}
                 onChange={e => { setEmail(e.target.value); setFieldError(''); }}
                 aria-invalid={!!fieldError} aria-describedby="email-err" />
             </div>

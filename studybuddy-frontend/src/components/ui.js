@@ -531,7 +531,7 @@ export function AuthLayout({ children, wide, topRight }) {
         <div className="auth-form-wrap">
           <main className={`auth-form${wide ? ' wide' : ''}`}>{children}</main>
         </div>
-        <p className="auth-foot">Only for National Tsing Hua University students.</p>
+        <p className="auth-foot">Only for National Tsing Hua University students and staff.</p>
       </div>
 
       <aside className="auth-aside" aria-hidden="true">
@@ -543,7 +543,7 @@ export function AuthLayout({ children, wide, topRight }) {
           <div className="points">
             <div className="point">
               <span className="pi"><Icon name="shield" size={15} /></span>
-              <span><b>Verified students only</b>Every account is confirmed with an nthu.edu.tw email.</span>
+              <span><b>Verified NTHU accounts only</b>Every account is confirmed with an NTHU email, for students and staff.</span>
             </div>
             <div className="point">
               <span className="pi"><Icon name="target" size={15} /></span>

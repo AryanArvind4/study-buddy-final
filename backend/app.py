@@ -342,12 +342,33 @@ def calculate_weighted_similarity(
     return cosine_similarity([weighted_v1], [weighted_v2])[0][0]
 
 
+NTHU_EMAIL_ERROR = "Please use your NTHU email address (ending in nthu.edu.tw)"
+
+
 def is_valid_nthu_email(email):
-    """Check if email is a valid NTHU email address"""
-    if not email:
+    """Accept NTHU addresses for students and staff.
+
+    Allowed: name@nthu.edu.tw and name@<subdomain>.nthu.edu.tw
+    (e.g. gapp.nthu.edu.tw for students, mx.nthu.edu.tw or a department for staff).
+    Rejected: look-alikes such as fakenthu.edu.tw or nthu.edu.tw.example.com,
+    and anything that isn't exactly one local part and one domain.
+    """
+    if not isinstance(email, str):
         return False
     email = email.strip().lower()
-    return email.endswith('.nthu.edu.tw')
+    if len(email) > 254 or email.count("@") != 1:
+        return False
+    local, domain = email.split("@")
+    if not re.fullmatch(r"[a-z0-9._%+\-]{1,64}", local):
+        return False
+    if domain == "nthu.edu.tw":
+        return True
+    return (
+        domain.endswith(".nthu.edu.tw")
+        and re.fullmatch(r"[a-z0-9.\-]+", domain) is not None
+        and ".." not in domain
+        and not domain.startswith((".", "-"))
+    )
 
 
 MATCH_LIMIT = 6
@@ -577,7 +598,7 @@ def clean_student_data(data):
     if not name:
         return None, "Name is required"
     if not is_valid_nthu_email(email):
-        return None, "Please use a valid NTHU email address ending with .nthu.edu.tw"
+        return None, NTHU_EMAIL_ERROR
     if college not in COLLEGE_DEPARTMENTS:
         return None, "Invalid college selected"
     if department not in COLLEGE_DEPARTMENTS[college]:
@@ -609,7 +630,7 @@ def login():
     email = get_str(data, "email").lower()
 
     if not is_valid_nthu_email(email):
-        return jsonify({"error": "Please use a valid NTHU email address ending with .nthu.edu.tw"}), 401
+        return jsonify({"error": NTHU_EMAIL_ERROR}), 401
 
     user = students_collection.find_one({"email": email})
     if not user:
@@ -758,7 +779,7 @@ def send_otp():
     email = get_str(json_body(), "email").lower()
 
     if not is_valid_nthu_email(email):
-        return jsonify({"error": "Please use a valid NTHU email address ending with .nthu.edu.tw"}), 400
+        return jsonify({"error": NTHU_EMAIL_ERROR}), 400
 
     otp = generate_otp()
     limit_error = store_otp(email, otp)

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, isValidNthuEmail } from '../api';
+import { api, isValidNthuEmail, NTHU_EMAIL_HINT } from '../api';
 import OTPVerification from './OTPVerification';
 import CourseSelector from './CourseSelector';
 import { AuthLayout, Alert, FieldError, Icon, PillGroup, Spinner } from './ui';
@@ -24,7 +24,7 @@ const STEPS = [
 function validate(form) {
   const errors = {};
   if (!form.name.trim()) errors.name = 'Enter your name.';
-  if (!isValidNthuEmail(form.email)) errors.email = 'Use your NTHU email address (ending in .nthu.edu.tw).';
+  if (!isValidNthuEmail(form.email)) errors.email = NTHU_EMAIL_HINT;
   if (!form.college) errors.college = 'Choose your college.';
   if (!form.department) errors.department = 'Choose your department.';
   if (form.course_ids.length === 0) errors.course_ids = 'Add at least one course.';
@@ -151,10 +151,10 @@ function Register() {
                 <FieldError id="name-err">{errors.name}</FieldError>
               </div>
               <div>
-                <label className="label" htmlFor="email">School email</label>
+                <label className="label" htmlFor="email">NTHU email</label>
                 <div className="input-icon">
                   <Icon name="mail" size={16} />
-                  <input id="email" className="input" type="email" autoComplete="email" placeholder="you@gapp.nthu.edu.tw"
+                  <input id="email" className="input" type="email" autoComplete="email" placeholder="you@gapp.nthu.edu.tw or you@nthu.edu.tw"
                     value={form.email} onChange={e => update('email', e.target.value)}
                     aria-invalid={!!errors.email} aria-describedby="email-err" />
                 </div>

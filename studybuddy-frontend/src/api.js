@@ -32,6 +32,20 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+export const NTHU_EMAIL_HINT = 'Use your NTHU email address (ending in nthu.edu.tw).';
+
+/**
+ * Same rule as the backend: name@nthu.edu.tw or name@<subdomain>.nthu.edu.tw
+ * (students: gapp.nthu.edu.tw; staff: nthu.edu.tw, mx.nthu.edu.tw or a department).
+ */
 export function isValidNthuEmail(email) {
-  return !!email && email.trim().toLowerCase().endsWith('.nthu.edu.tw');
+  if (typeof email !== 'string') return false;
+  const value = email.trim().toLowerCase();
+  const parts = value.split('@');
+  if (value.length > 254 || parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!/^[a-z0-9._%+-]{1,64}$/.test(local)) return false;
+  if (domain === 'nthu.edu.tw') return true;
+  return domain.endsWith('.nthu.edu.tw') && /^[a-z0-9.-]+$/.test(domain)
+    && !domain.includes('..') && !/^[.-]/.test(domain);
 }

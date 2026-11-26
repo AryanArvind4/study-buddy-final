@@ -103,7 +103,7 @@ function LandingPage() {
           <div className="reveal">
             <span className="announce">
               <span className="tag">NTHU</span>
-              <span className="tail">Made for 清華 students · verified with your school email</span>
+              <span className="tail">Made for 清華 students and staff · verified with your NTHU email</span>
               <span className="tail-short">Made for 清華 students</span>
             </span>
           </div>
@@ -192,11 +192,11 @@ function LandingPage() {
             <article className="card b-third" id="privacy">
               <div className="feat-icon"><Icon name="shield" size={17} /></div>
               <h3>Verified and private</h3>
-              <p>Only students with an NTHU email can join. Your email is never shown to other students; you chat inside StudyBuddy.</p>
+              <p>Only people with an NTHU email (students and staff) can join. Your email is never shown to other users; you chat inside StudyBuddy.</p>
               <div className="visual" aria-hidden="true">
                 <div className="row" style={{ padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-subtle)', width: '100%' }}>
                   <Icon name="lock" size={15} className="subtle" />
-                  <span className="mono subtle grow">••••@gapp.nthu.edu.tw</span>
+                  <span className="mono subtle grow">••••@nthu.edu.tw</span>
                   <span className="badge badge-strong">Verified</span>
                 </div>
               </div>

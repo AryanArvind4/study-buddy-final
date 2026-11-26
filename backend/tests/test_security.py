@@ -27,9 +27,9 @@ A.app.config["TESTING"] = True
 
 ORIGIN = {"Origin": "https://studybuddynthu.org"}
 results = []
-def check(name, cond):
+def check(name, cond, detail=None):
     results.append((name, bool(cond)))
-    print(("PASS " if cond else "FAIL ") + name)
+    print(("PASS " if cond else "FAIL ") + name + (f"  {detail}" if detail and not cond else ""))
 
 def client():
     return A.app.test_client()
@@ -145,6 +145,27 @@ r = c2.post("/get_course_names", data="not json", headers={**ORIGIN, "Content-Ty
 check("bad body handled without error leak", r.status_code < 500)
 r = client().post("/login", data="x", headers={**ORIGIN, "Content-Type": "application/json"})
 check("malformed JSON login -> 401, no 500", r.status_code == 401)
+
+# --- Which email addresses may sign up (students and staff) ---
+allowed = ["prof@nthu.edu.tw", "PROF@NTHU.EDU.TW", " staff@nthu.edu.tw ", "s110@gapp.nthu.edu.tw",
+           "teacher@mx.nthu.edu.tw", "a.b-c+x@cs.nthu.edu.tw", "x@m110.ee.nthu.edu.tw"]
+rejected = ["prof@fakenthu.edu.tw", "prof@nthu.edu.tw.evil.com", "foo.nthu.edu.tw", "@nthu.edu.tw",
+            "a@b@nthu.edu.tw", "prof@.nthu.edu.tw", "prof@a..nthu.edu.tw", "prof@gmail.com",
+            "prof@nthu.edu", "pr of@nthu.edu.tw", "prof@ntu.edu.tw", "", None, 123, {"$ne": ""}]
+check("NTHU student and staff addresses accepted", all(A.is_valid_nthu_email(e) for e in allowed),
+      [e for e in allowed if not A.is_valid_nthu_email(e)])
+check("look-alike and malformed addresses rejected", not any(A.is_valid_nthu_email(e) for e in rejected),
+      [e for e in rejected if A.is_valid_nthu_email(e)])
+
+staff = client()
+r = staff.post("/send_otp", json={"email": "prof.chen@nthu.edu.tw"}, headers=ORIGIN)
+check("staff @nthu.edu.tw can request a code", r.status_code == 200)
+r = staff.post("/verify_otp", json={"email": "prof.chen@nthu.edu.tw", "otp": sent_otps["prof.chen@nthu.edu.tw"]}, headers=ORIGIN)
+r = staff.post("/register", json={**reg_payload("prof.chen@nthu.edu.tw", "Prof Chen"), "college": "Other Centers",
+                                  "department": "Center for General Education"}, headers=ORIGIN)
+check("staff can register (Other Centers)", r.status_code == 201)
+r = client().post("/send_otp", json={"email": "prof@fakenthu.edu.tw"}, headers=ORIGIN)
+check("look-alike domain can't request a code", r.status_code == 400)
 
 failed = [n for n, ok in results if not ok]
 print(f"\n{len(results) - len(failed)}/{len(results)} passed")
