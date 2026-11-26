@@ -17,8 +17,10 @@ import html
 import re
 import secrets
 import threading
+import time
 import requests
 
+from course_sync import current_semester as stored_semester, semester_of, sync as sync_courses
 from emails import code_email
 from social import init_social
 
@@ -303,16 +305,31 @@ def login_required(f):
 # Helper functions
 
 
-def get_all_unique_features():
-    all_courses = set()
-    all_spots = set()
-    all_times = set()
+_semester_cache = {"value": None, "at": 0.0}
 
-    for student in students_collection.find():
-        all_courses.update(student.get("course_ids", []))
-        all_spots.update(student.get("study_spots", []))
-        all_times.update(student.get("study_times", []))
-    return list(all_courses), list(all_spots), list(all_times)
+
+def get_current_semester():
+    """Newest synced semester, e.g. '11510'. Cached for 5 minutes. None until the first sync."""
+    if time.time() - _semester_cache["at"] > 300:
+        try:
+            _semester_cache["value"] = stored_semester(db)
+        except Exception as e:
+            print(f"Could not read current semester: {type(e).__name__}")
+        _semester_cache["at"] = time.time()
+    return _semester_cache["value"]
+
+
+def current_courses(course_ids, semester):
+    """Courses that count right now: this semester's, plus any typed by hand (no semester code)."""
+    if not semester:
+        return list(course_ids or [])
+    return [c for c in (course_ids or []) if semester_of(c) in (None, semester)]
+
+
+def needs_course_update(course_ids, semester):
+    """True when a student picked official courses but none are from the current semester."""
+    coded = [c for c in (course_ids or []) if semester_of(c)]
+    return bool(semester and coded and not any(semester_of(c) == semester for c in coded))
 
 
 def encode_features(student, all_courses, all_spots, all_times):
@@ -633,6 +650,9 @@ def me():
         user = students_collection.find_one({"_id": ObjectId(user_id)})
         if user:
             user["_id"] = str(user["_id"])
+            semester = get_current_semester()
+            user["current_semester"] = semester
+            user["needs_course_update"] = needs_course_update(user.get("course_ids"), semester)
             return jsonify(user)
         else:
             return jsonify({"error": "User not found"}), 404
@@ -672,6 +692,7 @@ def get_options():
             "colleges": list(COLLEGE_DEPARTMENTS.keys()),
             "study_spots": STUDY_SPOTS,
             "study_times": STUDY_TIMES,
+            "current_semester": get_current_semester(),
             "courses": [],
         }
     )
@@ -695,6 +716,9 @@ def search_courses():
     filter_condition = {
         "$or": [{"科號": regex}, {"課程英文名稱": regex}, {"課程中文名稱": regex}]
     }
+    semester = get_current_semester()
+    if semester:
+        filter_condition = {"$and": [{"semester": semester}, filter_condition]}
 
     courses = courses_collection.find(filter_condition, {"_id": 0, "科號": 1, "課程中文名稱": 1, "課程英文名稱": 1}).limit(
         50
@@ -825,15 +849,23 @@ def get_matches(student_id=None):
         target = students_collection.find_one({"_id": ObjectId(student_id)})
         if not target:
             return jsonify({"error": "Student not found"}), 404
-        all_courses, all_spots, all_times = get_all_unique_features()
-        if not all_courses:
-            return jsonify({"error": "No course data available"}), 400
 
         me_oid = ObjectId(student_id)
         hidden = social.blocked_ids(me_oid) | {me_oid}
         others = list(students_collection.find({"_id": {"$nin": list(hidden)}}, {"email": 0}))
         if not others:
             return jsonify({"message": "No other students available", "matches": []}), 200
+
+        # Only this semester's courses count, so nobody matches on last year's classes.
+        semester = get_current_semester()
+        target = {**target, "course_ids": current_courses(target.get("course_ids"), semester)}
+        others = [{**o, "course_ids": current_courses(o.get("course_ids"), semester)} for o in others]
+        everyone = [target] + others
+        all_courses = sorted({c for st in everyone for c in st.get("course_ids", [])})
+        all_spots = sorted({x for st in everyone for x in st.get("study_spots", [])})
+        all_times = sorted({x for st in everyone for x in st.get("study_times", [])})
+        if not all_courses and not all_spots and not all_times:
+            return jsonify({"message": "No matching data yet", "matches": []}), 200
 
         tf = encode_features(target, all_courses, all_spots, all_times)
         matches = []
@@ -865,78 +897,15 @@ def get_matches(student_id=None):
 @app.route("/update_courses_from_nthu", methods=["POST"])
 @login_required
 def update_courses_from_nthu():
-    """Fetch latest course data from NTHU's live JSON endpoint and update database"""
+    """Admin-only manual run of the course sync (it also runs daily by itself)."""
     if session.get("user_email", "").lower() not in ADMIN_EMAILS:
         return jsonify({"error": "Admin access required"}), 403
-    try:
-        NTHU_COURSE_URL = "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json"
-        
-        print(f"🔄 Fetching course data from NTHU...")
-        response = requests.get(NTHU_COURSE_URL, timeout=30)
-        
-        if response.status_code != 200:
-            return jsonify({"error": f"Failed to fetch from NTHU: {response.status_code}"}), 500
-        
-        # Parse JSON data
-        courses_data = response.json()
-        
-        if not isinstance(courses_data, list):
-            return jsonify({"error": "Invalid course data format from NTHU"}), 500
-        
-        # Process and update courses
-        updated_count = 0
-        new_count = 0
-        
-        for course in courses_data:
-            if not isinstance(course, dict):
-                continue
-                
-            # NTHU JSON uses Chinese field names
-            course_code = course.get('科號', '').strip()
-            course_name_zh = course.get('課程中文名稱', '').strip()
-            course_name_en = course.get('課程英文名稱', '').strip()
-            
-            if not course_code or not course_name_zh:
-                continue
-            
-            # Use the same Chinese field names that /search_courses and /get_course_names read
-            course_doc = {
-                "科號": course_code,
-                "課程中文名稱": course_name_zh,
-                "課程英文名稱": course_name_en,
-                "updated_at": datetime.utcnow()
-            }
-
-            # Upsert course (update if exists, insert if new)
-            result = courses_collection.update_one(
-                {"科號": course_code},
-                {"$set": course_doc},
-                upsert=True
-            )
-            
-            if result.upserted_id:
-                new_count += 1
-            elif result.modified_count > 0:
-                updated_count += 1
-        
-        total_courses = courses_collection.count_documents({})
-        
-        print(f"✅ Course update complete: {new_count} new, {updated_count} updated, {total_courses} total")
-        
-        return jsonify({
-            "message": "Courses updated successfully from NTHU",
-            "new_courses": new_count,
-            "updated_courses": updated_count,
-            "total_courses": total_courses
-        }), 200
-        
-    except requests.Timeout:
-        return jsonify({"error": "Timeout fetching from NTHU server"}), 500
-    except Exception as e:
-        print(f"❌ Error updating courses: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({"error": "Error updating courses"}), 500
+    result = sync_courses(db)
+    _semester_cache["at"] = 0.0  # pick up a new semester immediately
+    keys = ("status", "semester", "previous_semester", "courses_in_feed", "new_courses",
+            "updated_courses", "new_semester", "error")
+    body = {k: result[k] for k in keys if k in result}
+    return jsonify(body), (200 if result["status"] == "ok" else 502)
 
 
 @app.route("/update_profile", methods=["PUT"])

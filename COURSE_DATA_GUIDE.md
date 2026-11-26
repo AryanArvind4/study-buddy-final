@@ -1,235 +1,62 @@
-# 📚 Course Data Management Guide
+# Course data
 
-## Overview
-Your StudyBuddy platform now has **two powerful strategies** for handling course data:
+StudyBuddy keeps its course list in sync with NTHU's official open course data
+**automatically**. There is no spreadsheet to update by hand.
 
-### ✅ Strategy 1: Live NTHU Course Data (Automated)
-Automatically fetch the latest courses from NTHU's official endpoint
+- **Source:** https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json
+  (the current semester's courses: codes, Chinese/English names, credits,
+  teachers, times and rooms).
+- **When:** every day at 03:00 Taipei time, by the GitHub Action
+  `.github/workflows/sync-courses.yml`.
+- **Code:** `backend/course_sync.py`.
 
-### ✅ Strategy 3: Manual Course Entry (Fallback)
-Users can add custom course names if not found in the database
+## How it works
 
----
+1. Downloads the feed and checks it before changing anything: at least 1,000
+   usable courses, the expected fields, and one semester. If the check fails,
+   nothing in the database changes and the GitHub run is marked as failed.
+2. Adds new courses and updates changed ones in one batch. **Courses are never
+   deleted**, because student profiles refer to them by code.
+3. Records the semester (for example `11510` = academic year 115, fall;
+   `11520` = spring) as the *current semester*. It never rolls back to an
+   older semester.
+4. Logs every run in the `course_sync_runs` collection.
 
-## 🚀 Quick Start: Update Courses from NTHU
+### What happens at a new semester
 
-### Option A: Using the Python Script
+Course codes start with the semester, so last semester's codes never match the
+new ones. When the feed moves to a new semester:
 
-```bash
-cd backend
-source venv/bin/activate
-python update_courses.py
-```
+- Course search only shows the new semester's courses.
+- Matching only counts the new semester's courses (plus any course a student
+  typed in by hand).
+- Students whose courses are all from an old semester see a "New semester"
+  banner on Home asking them to update their courses.
 
-This will:
-- ✅ Fetch 2960+ courses from NTHU's live endpoint
-- ✅ Show you the connection is working
-- ✅ Give you instructions to update your database
+## One-time setup
 
-### Option B: Using the API Endpoint Directly
+The GitHub Action needs the database address:
 
-1. **Login to StudyBuddy** at `http://localhost:3000`
-2. **Open Browser Console** (F12 → Console tab)
-3. **Run this command:**
+1. GitHub repo → **Settings** → **Secrets and variables** → **Actions**.
+2. **New repository secret**. Name: `MONGO_URI`. Value: the same value as
+   `MONGO_URI` on Render.
 
-```javascript
-fetch('http://localhost:5001/update_courses_from_nthu', {
-  method: 'POST',
-  credentials: 'include'
-})
-.then(r => r.json())
-.then(data => {
-  console.log('✅ Courses updated!', data);
-  alert(`Updated ${data.new_courses} new courses, ${data.updated_courses} existing courses`);
-});
-```
+## Running it yourself
 
----
+- **From GitHub:** Actions tab → **Sync NTHU courses** → **Run workflow**. Tick
+  *dry run* to only download and check the feed.
+- **From your computer** (uses `backend/.env`):
 
-## 🎯 Manual Course Entry Feature
+  ```bash
+  cd backend
+  python course_sync.py --dry-run               # check only
+  python course_sync.py --db study_partner_dev  # sync your dev database
+  ```
 
-### How It Works
+- **From the website:** an admin (an email listed in `ADMIN_EMAILS` on Render)
+  can call `POST /update_courses_from_nthu` while logged in.
 
-**For Students:**
-1. When registering or editing profile
-2. Search for a course (type at least 2 characters)
-3. If course not found → **"✚ Add [course name]"** option appears
-4. Click it or press **Enter** to add custom course
-5. Course is saved with the exact name you typed
+## Courses not in the list
 
-### User Experience
-
-```
-┌─────────────────────────────────────┐
-│ Search for courses...               │
-│ "Data Structures"                   │
-└─────────────────────────────────────┘
-         ↓
-   [Course not found?]
-         ↓
-┌─────────────────────────────────────┐
-│ ✚ Add "Data Structures"             │
-│ Course not found? Add it manually   │
-└─────────────────────────────────────┘
-```
-
-### Benefits
-- ✅ Never miss a course (especially new ones)
-- ✅ Works even if NTHU data isn't updated yet
-- ✅ Simple, intuitive UX
-- ✅ No course codes needed - just type the name!
-
----
-
-## 📊 NTHU Course Data Details
-
-### Data Source
-- **URL:** `https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/OPENDATA/open_course_data.json`
-- **Update Frequency:** Daily (according to NTHU)
-- **Total Courses:** ~2960 courses per semester
-
-### Data Structure
-```json
-{
-  "科號": "11420AES 470100",
-  "課程中文名稱": "環境科學與工程",
-  "課程英文名稱": "Environmental Science and Engineering",
-  "學分數": "3",
-  "授課語言": "中"
-}
-```
-
-### How We Store It
-```javascript
-{
-  code: "11420AES 470100",
-  name_zh: "環境科學與工程",
-  name_en: "Environmental Science and Engineering",
-  display: "11420AES 470100 - 環境科學與工程",
-  updated_at: ISODate("2025-01-30T...")
-}
-```
-
----
-
-## 🔄 Recommended Update Schedule
-
-### Before Semester Starts (CRITICAL)
-- 2 months before: ✅ Update courses from NTHU
-- 1 month before: ✅ Update again (new courses might be added)
-- 1 week before: ✅ Final update
-
-### During Semester
-- Weekly: Check for new courses
-- After add/drop period: Update again
-
-### Quick Update Command
-```bash
-# Add to your crontab for weekly updates
-0 2 * * 1 cd /path/to/backend && venv/bin/python -c "import requests; requests.post('http://localhost:5001/update_courses_from_nthu')"
-```
-
----
-
-## 🎓 For Instagram Promotions
-
-### Messaging Points
-
-**Before Promotions:**
-1. ✅ Update course database from NTHU
-2. ✅ Test manual course entry works
-3. ✅ Verify both frontend and backend are deployed
-
-**Key Selling Points:**
-- "All NTHU courses included - updated daily!"
-- "Can't find your course? Just type the name and we'll add it!"
-- "Spring 2025 courses ready - register now!"
-
----
-
-## 🐛 Troubleshooting
-
-### Issue: "Course not found" for common courses
-**Solution:** Run the course updater
-```bash
-cd backend
-source venv/bin/activate
-python update_courses.py
-```
-
-### Issue: NTHU endpoint timeout
-**Solution:** It's normal - NTHU server can be slow. Try again in a few minutes.
-
-### Issue: Manual entry not working
-**Check:**
-1. Is frontend compiled? Look for "Compiled successfully!" in terminal
-2. Is backend running? Check `http://localhost:5001/health`
-3. Clear browser cache and reload
-
----
-
-## 📈 Deployment Checklist
-
-Before going live with Instagram promotions:
-
-- [ ] Update courses from NTHU (run `update_courses.py`)
-- [ ] Test manual course entry on Register page
-- [ ] Test manual course entry on Edit Profile page
-- [ ] Verify email sending works
-- [ ] Test on mobile (responsive design)
-- [ ] Deploy backend to Railway
-- [ ] Deploy frontend to Vercel
-- [ ] Update CORS settings for production domains
-- [ ] Test production site
-- [ ] **GO LIVE!** 🚀
-
----
-
-## 🎉 Success Metrics
-
-After implementation:
-- ✅ **2960+ courses** available for search
-- ✅ **Fallback system** for any missing courses
-- ✅ **Zero barriers** to student registration
-- ✅ **Future-proof** - always up-to-date
-
----
-
-## 💡 Pro Tips
-
-1. **Run course update weekly** during semester
-2. **Before major registration periods** (add/drop), update courses
-3. **Monitor user feedback** - if multiple users add the same "custom" course, it might be missing from NTHU data
-4. **Keep the manual entry feature** even after updating - it's your safety net!
-
----
-
-## 🚀 Next Steps
-
-1. **NOW:** Test the manual course entry locally
-2. **Before promo:** Update courses from NTHU
-3. **Deploy:** Push to Railway + Vercel
-4. **Launch:** Start Instagram promotions
-5. **Monitor:** Watch for user feedback and course additions
-
----
-
-## 📞 Technical Notes
-
-### Backend Files Modified
-- `app.py` - Added `/update_courses_from_nthu` endpoint
-- `requirements.txt` - Added `requests` library
-- `update_courses.py` - Standalone updater script
-
-### Frontend Files Modified
-- `Register.js` - Added manual course entry UI
-- `EditProfile.js` - Added manual course entry UI
-
-### Database Collections
-- `courses` - Auto-updated from NTHU
-- `students_collection` - Stores user-added custom courses in `course_ids`
-
----
-
-**Ready to launch! 🎓🚀**
-
+Students can still type a course name and press Enter to add it by hand. Those
+courses have no semester code and always count for matching.

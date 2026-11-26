@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useCourseNames, useCurrentUser } from '../hooks';
-import { fmtDay, fmtTime, fmtUntil } from '../utils';
+import { fmtDay, fmtTime, fmtUntil, semesterLabel } from '../utils';
 import { AppShell, Alert, Avatar, Icon, Loading, OverlapRing, overlapLabel, profileStrength } from './ui';
 
 // Same labels as the backend's STUDY_TIMES, in day order.
@@ -57,6 +57,16 @@ function Dashboard() {
   return (
     <AppShell user={user} matchCount={matchState.matches.length}>
       <div className="page">
+        {user.needs_course_update && (
+          <div className="alert alert-info reveal" style={{ marginBottom: 16, alignItems: 'center' }}>
+            <Icon name="calendar" size={16} />
+            <div className="grow">
+              <span className="strong">New semester{user.current_semester ? ` (${semesterLabel(user.current_semester)})` : ''}!</span>{' '}
+              Your courses are from last semester, so they no longer count for matching. Add this semester's courses to find partners.
+            </div>
+            <Link to="/edit-profile" className="btn btn-primary btn-sm">Update courses</Link>
+          </div>
+        )}
         <section className="welcome reveal">
           <div className="grid-bg" />
           <div>

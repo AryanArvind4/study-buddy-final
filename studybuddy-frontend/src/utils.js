@@ -129,3 +129,10 @@ export const SESSION_STATE = {
 export function refreshActivity() {
   window.dispatchEvent(new Event('sb-activity'));
 }
+
+/** '11510' -> '115 Fall' (NTHU semester codes: year + 10 fall / 20 spring / 30 summer). */
+export function semesterLabel(code) {
+  if (!code || !/^\d{5}$/.test(code)) return '';
+  const term = { '10': 'Fall', '20': 'Spring', '30': 'Summer' }[code.slice(3)] || '';
+  return `${code.slice(0, 3)} ${term}`.trim();
+}

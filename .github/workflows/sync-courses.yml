@@ -1,0 +1,49 @@
+name: Sync NTHU courses
+
+# Pulls NTHU's official course list into the production database every day,
+# so a new semester appears automatically. See COURSE_DATA_GUIDE.md.
+on:
+  schedule:
+    - cron: "0 19 * * *"   # 03:00 Taipei time, every day
+  workflow_dispatch:        # "Run workflow" button in the GitHub Actions tab
+    inputs:
+      dry_run:
+        description: "Only download and check the feed (change nothing)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-courses
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the few packages the sync needs
+        run: pip install "pymongo[srv]>=4.3.3" certifi requests python-dotenv
+
+      - name: Sync courses
+        working-directory: backend
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          MONGO_DB_NAME: study_partner
+        run: |
+          if [ -z "$MONGO_URI" ]; then
+            echo "::error::Add the MONGO_URI secret in GitHub: Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python course_sync.py --dry-run
+          else
+            python course_sync.py
+          fi
