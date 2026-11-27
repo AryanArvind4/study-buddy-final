@@ -60,11 +60,30 @@ check("register after OTP succeeds", r.status_code == 201)
 doc = A.students_collection.find_one({"email": alice})
 check("extra fields are dropped (no is_admin)", "is_admin" not in doc and doc["email_verified"] is True)
 check("OTP not stored in plain text", all("otp" not in d for d in A.otp_collection.find()))
+r = c.get("/me")
+check("new account is signed in straight after registering (no second code)",
+      r.status_code == 200 and r.json["email"] == alice, r.status_code)
+check("a stranger's browser is not signed in", client().get("/me").status_code == 401)
+r = c.post("/register", json=reg_payload(alice), headers=ORIGIN)
+check("registering the same email again is refused", r.status_code == 400)
 
 cb = client(); verify(cb, bob)
 p = reg_payload(bob, "Bob <script>x</script>\nBcc: evil@x.com")
 check("register bob", cb.post("/register", json=p, headers=ORIGIN).status_code == 201)
 check("newlines stripped from name", "\n" not in A.students_collection.find_one({"email": bob})["name"])
+
+cl = client(); verify(cl, "carol@gapp.nthu.edu.tw")
+long_name = "Artificial Intelligence in Precision Marketing and Recommendations"
+r = cl.post("/register", json={**reg_payload("carol@gapp.nthu.edu.tw"), "course_ids": [long_name]}, headers=ORIGIN)
+check("hand-typed course names longer than 30 characters are accepted", r.status_code == 201, r.json)
+r = cl.put("/update_profile", json={"course_ids": ["x" * 101]}, headers=ORIGIN)
+check("course names over 100 characters are refused with a clear message",
+      r.status_code == 400 and "too long" in r.json["error"], r.json)
+r = cl.put("/update_profile", json={"course_ids": [str(i) for i in range(31)]}, headers=ORIGIN)
+check("more than 30 courses refused", r.status_code == 400 and "up to 30" in r.json["error"], r.json)
+cn = client(); verify(cn, "dan@gapp.nthu.edu.tw")
+r = cn.post("/register", json={**reg_payload("dan@gapp.nthu.edu.tw"), "course_ids": []}, headers=ORIGIN)
+check("signing up with no courses says so", r.status_code == 400 and r.json["error"] == "Add at least one course", r.json)
 
 # --- Login ---
 attacker = client()
@@ -102,7 +121,7 @@ check("NoSQL operator injection in OTP rejected", r.status_code == 400)
 r = c2.get("/get_students")
 check("/get_students removed", r.status_code == 404)
 r = c2.get("/stats")
-check("/stats returns only a count", r.status_code == 200 and r.json == {"total_students": 2})
+check("/stats returns only a count", r.status_code == 200 and r.json == {"total_students": 3})  # alice, bob, carol
 r = c2.get(f"/get_student/{bob_id}")
 check("/get_student hides email", r.status_code == 200 and "email" not in r.json and r.json["name"])
 r = c2.get("/get_student/not-an-id")

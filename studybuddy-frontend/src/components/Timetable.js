@@ -324,7 +324,7 @@ export function DayAgenda({ items, day, onOpen, compact }) {
               <span className="agenda-time">{it.start}<span className="subtle">{it.end}</span></span>
               <span className={`agenda-bar tt-${it.color}`} />
               <span className="grow">
-                <span className="agenda-title truncate">{it.title}</span>
+                <span className="agenda-title" title={it.title}>{it.title}</span>
                 <span className="agenda-sub truncate">
                   {[it.subtitle, it.kind === 'event' ? 'Your event' : null].filter(Boolean).join(' · ') || ' '}
                 </span>

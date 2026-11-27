@@ -111,6 +111,7 @@ function CourseSelector({ id = 'courses', value, onChange, names = {}, onNamesCh
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 ? `${id}-opt-${active}` : undefined}
             autoComplete="off"
+            maxLength={100}
             placeholder="Search by course code or name, e.g. CS 2351 or Calculus"
             value={query}
             onChange={e => {

@@ -419,10 +419,24 @@ def parse_object_id(value):
         return None
 
 
-def validate_course_ids(course_ids):
-    if not isinstance(course_ids, list) or len(course_ids) > 30:
-        return False
-    return all(isinstance(c, str) and 0 < len(c.strip()) <= 30 for c in course_ids)
+MAX_COURSES = 30
+MAX_COURSE_NAME = 100  # official codes are ~15 characters; hand-typed course names can be longer
+
+
+def course_ids_error(course_ids, required=False):
+    """A message saying what's wrong with a list of courses, or None if it's fine."""
+    if not isinstance(course_ids, list) or not all(isinstance(c, str) for c in course_ids):
+        return "Courses must be a list"
+    if required and not any(c.strip() for c in course_ids):
+        return "Add at least one course"
+    if len(course_ids) > MAX_COURSES:
+        return f"You can add up to {MAX_COURSES} courses"
+    for c in course_ids:
+        if not c.strip():
+            return "A course name is empty"
+        if len(c.strip()) > MAX_COURSE_NAME:
+            return f"“{c.strip()[:40]}…” is too long. Course names can be up to {MAX_COURSE_NAME} characters."
+    return None
 
 
 def public_profile(student):
@@ -589,8 +603,9 @@ def clean_student_data(data):
         return None, "Invalid college selected"
     if department not in COLLEGE_DEPARTMENTS[college]:
         return None, "Invalid department for selected college"
-    if not validate_course_ids(course_ids) or not course_ids:
-        return None, "Please select between 1 and 30 courses"
+    course_error = course_ids_error(course_ids, required=True)
+    if course_error:
+        return None, course_error
     if not isinstance(study_spots, list) or not study_spots or any(s not in STUDY_SPOTS for s in study_spots):
         return None, "Please select valid study spots"
     if not isinstance(study_times, list) or not study_times or any(t not in STUDY_TIMES for t in study_times):
@@ -610,6 +625,15 @@ def clean_student_data(data):
 # Authentication routes
 
 
+def start_session(user):
+    """Sign this browser in as the user."""
+    session.clear()  # drop any pre-login session data
+    session.permanent = True  # Make session persistent (better for mobile)
+    session["user_id"] = str(user["_id"])
+    session["user_email"] = user["email"]
+    session["user_name"] = user["name"]
+
+
 @app.route("/login", methods=["POST"])
 def login():
     data = json_body()
@@ -626,11 +650,7 @@ def login():
     if not consume_verified_otp(email):
         return jsonify({"error": "Please verify your email with the code we sent you."}), 401
 
-    session.clear()  # drop any pre-login session data
-    session.permanent = True  # Make session persistent (better for mobile)
-    session["user_id"] = str(user["_id"])
-    session["user_email"] = user["email"]
-    session["user_name"] = user["name"]
+    start_session(user)
     return jsonify(
         {"message": "Login successful", "user_id": session["user_id"], "name": session["user_name"]}
     )
@@ -816,10 +836,13 @@ def register():
     student["email_verified"] = True
     try:
         result = students_collection.insert_one(student)
-        return jsonify({"message": "Registration successful", "student_id": str(result.inserted_id)}), 201
     except Exception as e:
         print(f"Error saving student: {e}")
         return jsonify({"error": "Error saving your profile. Please try again."}), 500
+    # They just proved they own this email, so sign them in straight away.
+    start_session(student)
+    return jsonify({"message": "Registration successful", "student_id": str(result.inserted_id),
+                    "name": student["name"]}), 201
 
 
 @app.route("/stats", methods=["GET"])
@@ -928,8 +951,9 @@ def update_profile():
         # Update courses if provided
         if "course_ids" in data:
             course_ids = data["course_ids"]
-            if not validate_course_ids(course_ids):
-                return jsonify({"error": "course_ids must be a list of up to 30 course codes"}), 400
+            course_error = course_ids_error(course_ids)
+            if course_error:
+                return jsonify({"error": course_error}), 400
             update_fields["course_ids"] = list(dict.fromkeys(c.strip() for c in course_ids))
         
         # Update study spots if provided

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, isValidNthuEmail, NTHU_EMAIL_HINT } from '../api';
 import OTPVerification from './OTPVerification';
 import CourseSelector from './CourseSelector';
-import { AuthLayout, Alert, FieldError, Icon, PillGroup, Spinner } from './ui';
+import { AuthLayout, Alert, FieldError, Icon, PillGroup, Spinner, useToast } from './ui';
 
 const EMPTY = {
   name: '',
@@ -28,6 +28,7 @@ function validate(form) {
   if (!form.college) errors.college = 'Choose your college.';
   if (!form.department) errors.department = 'Choose your department.';
   if (form.course_ids.length === 0) errors.course_ids = 'Add at least one course.';
+  else if (form.course_ids.length > 30) errors.course_ids = 'You can add up to 30 courses.';
   if (form.study_spots.length === 0) errors.study_spots = 'Pick at least one place.';
   if (form.study_times.length === 0) errors.study_times = 'Pick at least one time.';
   return errors;
@@ -42,7 +43,9 @@ function Register() {
   const [touchedStep, setTouchedStep] = useState(-1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(0); // 0..2 form steps, 'otp', 'done'
+  const [step, setStep] = useState(0); // 0..2 form steps, then 'otp'
+  const navigate = useNavigate();
+  const toast = useToast();
 
   useEffect(() => {
     api('/get_options')
@@ -93,12 +96,15 @@ function Register() {
   async function createAccount() {
     setLoading(true);
     try {
+      // The server signs you in once the account is created, so go straight to Home.
       await api('/register', { method: 'POST', body: { ...form, email: form.email.trim() } });
-      setStep('done');
+      toast(`Welcome to StudyBuddy, ${form.name.trim().split(' ')[0]}!`);
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.message);
-      setStep(0);
-    } finally {
+      // Send them back to the step with the problem, not always the first one.
+      const msg = err.message || '';
+      setError(msg);
+      setStep(/course/i.test(msg) ? 1 : /study|spot|time/i.test(msg) ? 2 : 0);
       setLoading(false);
     }
   }
@@ -107,21 +113,6 @@ function Register() {
     return (
       <OTPVerification email={form.email.trim()} purpose="registration" busy={loading}
         onVerified={createAccount} onBack={() => setStep(STEPS.length - 1)} />
-    );
-  }
-
-  if (step === 'done') {
-    return (
-      <AuthLayout>
-        <div style={{ textAlign: 'center' }}>
-          <div className="empty-icon" style={{ background: 'var(--success-soft)', borderColor: 'var(--success-border)', color: 'var(--success-text)' }}>
-            <Icon name="check" size={24} strokeWidth={2.2} />
-          </div>
-          <h1>Welcome aboard, {form.name.split(' ')[0]}</h1>
-          <p className="lead">Your profile is ready. Log in to see the classmates who share your courses.</p>
-          <Link to="/login" className="btn btn-primary btn-lg btn-block">Log in to StudyBuddy <Icon name="arrowRight" size={16} /></Link>
-        </div>
-      </AuthLayout>
     );
   }
 

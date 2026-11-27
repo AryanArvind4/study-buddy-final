@@ -257,7 +257,7 @@ function Dashboard() {
               <div className="card-body">
                 {user.study_spots?.length ? (
                   <div className="spot-list">
-                    {user.study_spots.map(s => <div key={s} className="spot"><Icon name="pin" size={14} /><span className="truncate">{s}</span></div>)}
+                    {user.study_spots.map(s => <div key={s} className="spot"><Icon name="pin" size={14} /><span className="spot-name">{s}</span></div>)}
                   </div>
                 ) : <span className="none">No places selected.</span>}
               </div>

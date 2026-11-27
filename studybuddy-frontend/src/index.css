@@ -512,7 +512,7 @@ details.disclosure[open] > summary svg { transform: rotate(90deg); }
    App shell (signed in)
    ========================================================================== */
 
-.app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
+.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
 
 .sidebar {
   position: sticky; top: 0; height: 100vh;
@@ -556,7 +556,7 @@ details.disclosure[open] > summary svg { transform: rotate(90deg); }
 .topbar, .tabbar { display: none; }
 
 @media (max-width: 960px) {
-  .app { grid-template-columns: 1fr; }
+  .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
   .topbar {
     position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between;
@@ -606,7 +606,7 @@ details.disclosure[open] > summary svg { transform: rotate(90deg); }
 }
 .welcome > * { position: relative; }
 
-.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
 .kpi { padding: 18px 20px; }
 .kpi .kpi-top { display: flex; align-items: center; justify-content: space-between; color: var(--text-subtle); font-size: 13px; font-weight: 500; }
 .kpi .kpi-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted); }
@@ -641,12 +641,15 @@ a.list-item:hover, button.list-item:hover { background: var(--surface-hover); }
 .slot.on .slot-name { color: var(--text); font-weight: 500; }
 .slot.on .slot-bar { background: var(--gradient); border-color: transparent; }
 
-.spot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* minmax(0, 1fr): a long place name must wrap, not widen the card */
+.spot-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .spot {
   display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--bg-subtle); font-size: 13px; font-weight: 500;
 }
 .spot svg { color: var(--accent-text); flex: none; }
+.spot { min-width: 0; }
+.spot-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 
 @media (max-width: 1100px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
@@ -658,19 +661,19 @@ a.list-item:hover, button.list-item:hover { background: var(--surface-hover); }
 @media (max-width: 640px) {
   .welcome { grid-template-columns: 1fr; padding: 22px; }
   .welcome .ring-wrap { display: none; }
-  .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .kpi { padding: 14px; }
   .kpi .kpi-icon { display: none; }
   .kpi .kpi-value { font-size: 22px; margin-top: 4px; }
   .kpi .kpi-sub { display: none; }
   .slot { grid-template-columns: 110px 1fr; }
-  .spot-list { grid-template-columns: 1fr; }
+  .spot-list { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Matches ---------- */
 
 .match-feature {
-  display: grid; grid-template-columns: auto 1fr; gap: 28px; padding: 28px; margin-bottom: 16px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; padding: 28px; margin-bottom: 16px;
   position: relative; overflow: hidden;
 }
 .match-feature::before {
@@ -683,7 +686,7 @@ a.list-item:hover, button.list-item:hover { background: var(--surface-hover); }
 .match-card .mc-top { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; }
 .match-card .mc-body { padding: 0 20px 20px; display: grid; gap: 14px; flex: 1; }
 .match-card .mc-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
-.reason { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; }
+.reason { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
 .reason > svg { margin-top: 3px; color: var(--text-subtle); }
 .reason .reason-title { font-size: 12.5px; color: var(--text-subtle); margin-bottom: 6px; }
 .none { font-size: 13px; color: var(--text-faint); }
@@ -1115,7 +1118,7 @@ a.session-row:hover { background: var(--surface-hover); }
   .hide-mobile { display: none !important; }
 }
 @media (max-width: 640px) {
-  .kpis { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: minmax(0, 1fr); }
   .kpi .kpi-sub { display: block; }
 }
 
@@ -1171,7 +1174,7 @@ a.session-row:hover { background: var(--surface-hover); }
 .tt-title { font-size: 12.5px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tt-meta { font-size: 11px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.agenda-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.agenda-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .agenda-item {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left;
   border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); cursor: pointer; color: var(--text);
@@ -1182,7 +1185,10 @@ a.session-row:hover { background: var(--surface-hover); }
 .agenda-time { display: flex; flex-direction: column; width: 46px; flex: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .agenda-time .subtle { font-weight: 400; font-size: 12px; }
 .agenda-bar { width: 4px; align-self: stretch; border-radius: 4px; background: var(--tt-bd); flex: none; }
-.agenda-title { display: block; font-size: 14px; font-weight: 500; }
+.agenda-item { min-width: 0; }
+.agenda-item > .badge { flex: none; }
+/* Long course names get two lines, then an ellipsis */
+.agenda-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; line-height: 1.35; }
 .agenda-sub { display: block; font-size: 12.5px; color: var(--text-subtle); }
 
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface); background: var(--tt-bd); cursor: pointer; box-shadow: 0 0 0 1px var(--border); padding: 0; }
