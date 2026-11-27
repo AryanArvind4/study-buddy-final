@@ -419,6 +419,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .alert-error { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger-border); }
 .alert-success { background: var(--success-soft); color: var(--success-text); border-color: var(--success-border); }
 .alert-info { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+.alert-warning { background: var(--warning-soft); color: var(--warning-text); border-color: color-mix(in srgb, var(--warning-text) 30%, transparent); }
+.alert a { color: inherit; text-decoration: underline; }
 
 .toasts {
   position: fixed; z-index: 300; right: 20px; top: 20px;
@@ -1197,4 +1199,67 @@ a.session-row:hover { background: var(--surface-hover); }
 .show-mobile-block { display: none; }
 @media (max-width: 960px) {
   .show-mobile-block { display: block; }
+}
+
+/* ==========================================================================
+   Shuttle bus
+   ========================================================================== */
+
+.shuttle-controls { margin-bottom: 16px; }
+.shuttle-pickers { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; }
+.shuttle-pickers > div { min-width: 0; max-width: 100%; overflow-x: auto; }
+.shuttle-stop { flex: 1 1 220px; }
+
+.line-badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  color: var(--line); background: color-mix(in srgb, var(--line) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 30%, transparent);
+}
+.line-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.line-red { --line: #dc2626; }
+.line-green { --line: #059669; }
+.line-route1 { --line: #6366f1; }
+.line-route2 { --line: #0284c7; }
+:root[data-theme='dark'] .line-red { --line: #f87171; }
+:root[data-theme='dark'] .line-green { --line: #34d399; }
+:root[data-theme='dark'] .line-route1 { --line: #a5b4fc; }
+:root[data-theme='dark'] .line-route2 { --line: #7dd3fc; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .line-red { --line: #f87171; }
+  :root:not([data-theme='light']) .line-green { --line: #34d399; }
+  :root:not([data-theme='light']) .line-route1 { --line: #a5b4fc; }
+  :root:not([data-theme='light']) .line-route2 { --line: #7dd3fc; }
+}
+
+.bus-hero {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; padding: 22px 24px; margin-bottom: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface));
+}
+.bus-count { font-size: 34px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.bus-then { display: grid; gap: 6px; align-content: start; min-width: 150px; }
+
+.bus-list { list-style: none; margin: 0; padding: 0; }
+.bus-list > li + li { border-top: 1px solid var(--border-faint, var(--border)); }
+.bus-row > summary {
+  display: flex; align-items: center; gap: 14px; padding: 11px 20px; cursor: pointer; list-style: none;
+}
+.bus-row > summary::-webkit-details-marker { display: none; }
+.bus-row > summary:hover { background: var(--surface-hover); }
+.bus-row.gone > summary { opacity: 0.45; }
+.bus-row.next > summary { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.bus-earlier { width: 100%; padding: 10px 20px; border: 0; background: none; text-align: left; font-size: 13px; color: var(--accent-text); cursor: pointer; }
+.bus-earlier:hover { background: var(--surface-hover); }
+.bus-time { width: 48px; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bus-chevron { flex: none; transition: transform 120ms var(--ease); }
+.bus-row[open] .bus-chevron { transform: rotate(90deg); }
+.bus-stops { list-style: none; margin: 0 20px 14px 82px; padding: 0 0 0 14px; border-left: 2px solid var(--border); display: grid; gap: 6px; font-size: 13.5px; }
+.bus-stops li { display: flex; gap: 12px; min-width: 0; }
+.bus-stops li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.bus-stops .bus-time { width: 42px; font-weight: 500; color: var(--text-subtle); }
+.bus-stops li.here, .bus-stops li.here .bus-time { color: var(--accent-text); font-weight: 600; }
+@media (max-width: 560px) {
+  .bus-row > summary { padding: 11px 16px; gap: 10px; }
+  .bus-stops { margin-left: 30px; margin-right: 16px; }
+  .bus-count { font-size: 28px; }
 }

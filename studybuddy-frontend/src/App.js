@@ -11,6 +11,7 @@ import Inbox from './components/Inbox';
 import { Sessions, SessionDetail } from './components/Sessions';
 import { Groups } from './components/Groups';
 import { Timetable } from './components/Timetable';
+import { Shuttle } from './components/Shuttle';
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
         <Route path="/sessions/:id" element={<SessionDetail />} />
         <Route path="/groups" element={<Groups />} />
         <Route path="/timetable" element={<Timetable />} />
+        <Route path="/shuttle" element={<Shuttle />} />
         <Route path="/join/:code" element={<Groups />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

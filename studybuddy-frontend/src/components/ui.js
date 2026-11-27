@@ -46,6 +46,7 @@ const ICONS = {
   download: <><path d="M12 4v11" /><path d="m7 10.5 5 5 5-5" /><path d="M4.5 19.5h15" /></>,
   inbox: <><path d="M3.5 13.5 6 5.5h12l2.5 8" /><path d="M3.5 13.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-4.5h-5l-1.5 2.5h-5L7.5 13.5z" /></>,
   trash: <><path d="M4.5 7h15" /><path d="M9.5 7V4.5h5V7" /><path d="M6.5 7l1 13h9l1-13" /></>,
+  bus: <><rect x="4.5" y="3.5" width="15" height="14.5" rx="3" /><path d="M4.5 11h15" /><path d="M8 3.5v7.5M16 3.5v7.5" /><path d="M7 18v2.5M17 18v2.5" /><path d="M8 14.5h.01M16 14.5h.01" /></>,
   table: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17" /><path d="M9.5 9.5v10" /><path d="M15 9.5v10" /></>,
   edit: <><path d="M4 20h4.2L19.4 8.8a2.1 2.1 0 0 0-3-3L5.2 17v3z" /><path d="m14.5 7.5 3 3" /></>,
 };
@@ -214,6 +215,7 @@ const NAV = [
   { to: '/matches', label: 'Matches', icon: 'target', tab: true },
   { to: '/inbox', label: 'Inbox', icon: 'message', tab: true, badge: 'inbox' },
   { to: '/sessions', label: 'Sessions', icon: 'calendar', tab: true, badge: 'sessions' },
+  { to: '/shuttle', label: 'Shuttle', icon: 'bus' },
   { to: '/groups', label: 'Groups', icon: 'users' },
   { to: '/edit-profile', label: 'Profile', icon: 'settings' }, // on phones: tap your avatar in the top bar
 ];

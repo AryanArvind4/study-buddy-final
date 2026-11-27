@@ -1,14 +1,15 @@
-name: Sync NTHU courses
+name: Sync NTHU courses and shuttle
 
 # Pulls NTHU's official course list into the production database every day,
 # so a new semester appears automatically. See COURSE_DATA_GUIDE.md.
+# Also refreshes the campus shuttle timetable (backend/shuttle_sync.py).
 on:
   schedule:
     - cron: "0 19 * * *"   # 03:00 Taipei time, every day
   workflow_dispatch:        # "Run workflow" button in the GitHub Actions tab
     inputs:
       dry_run:
-        description: "Only download and check the feed (change nothing)"
+        description: "Only download and check the data (change nothing)"
         type: boolean
         default: false
 
@@ -46,4 +47,17 @@ jobs:
             python course_sync.py --dry-run
           else
             python course_sync.py
+          fi
+
+      - name: Sync shuttle timetable
+        if: ${{ !cancelled() }}   # runs even if the course sync failed
+        working-directory: backend
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          MONGO_DB_NAME: study_partner
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python shuttle_sync.py --dry-run
+          else
+            python shuttle_sync.py
           fi

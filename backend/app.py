@@ -24,6 +24,7 @@ from course_sync import current_semester as stored_semester, semester_of, sync a
 from emails import code_email
 from social import init_social
 from timetable import init_timetable
+from shuttle import init_shuttle
 
 load_dotenv()
 
@@ -674,6 +675,7 @@ def me():
             semester = get_current_semester()
             user["current_semester"] = semester
             user["needs_course_update"] = needs_course_update(user.get("course_ids"), semester)
+            user["is_admin"] = is_admin()
             return jsonify(user)
         else:
             return jsonify({"error": "User not found"}), 404
@@ -1041,6 +1043,20 @@ init_timetable(
     parse_object_id=parse_object_id,
     get_current_semester=get_current_semester,
     current_courses=current_courses,
+)
+
+
+def is_admin():
+    return session.get("user_email", "").lower() in ADMIN_EMAILS
+
+
+init_shuttle(
+    app, db,
+    login_required=login_required,
+    json_body=json_body,
+    get_str=get_str,
+    parse_object_id=parse_object_id,
+    is_admin=is_admin,
 )
 
 
